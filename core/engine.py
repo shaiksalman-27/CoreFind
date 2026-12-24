@@ -203,11 +203,37 @@ def get_environment_health_snapshot(environment_dir: Path | None = None) -> dict
     except TelemetryDataError as exc:
         dep_graph = {}
         missing_signals.append(str(exc))
+    alerts_source_available = True
     try:
         alerts = toolbox.read_alerts()
     except TelemetryDataError as exc:
+        alerts_source_available = False
         alerts = []
         missing_signals.append(str(exc))
+
+    db_raw = db_res.raw_preview
+    db_status = db_raw.get("status") if isinstance(db_raw, dict) else None
+    db_status_valid = isinstance(db_status, str) and db_status.upper() in {"HEALTHY", "DEGRADED", "CRITICAL"}
+    if db_raw and not db_status_valid:
+        missing_signals.append(
+            "Telemetry source 'db_health.json' has a missing or invalid 'status' field; database health is unknown."
+        )
+
+    pipeline_status_valid = bool(pl_res.raw_preview)
+    if pipeline_status_valid:
+        runs = pl_res.raw_preview.get("runs", [])
+        if not runs:
+            pipeline_status_valid = False
+            missing_signals.append(
+                "Telemetry source 'pipeline_history.json' contains no run records; pipeline health is unknown."
+            )
+        for index, run in enumerate(runs):
+            run_status = run.get("status")
+            if not isinstance(run_status, str) or run_status.upper() not in {"SUCCEEDED", "FAILED"}:
+                pipeline_status_valid = False
+                missing_signals.append(
+                    f"Telemetry source 'pipeline_history.json' run {index} has a missing or invalid 'status' field."
+                )
 
     error_counts: dict[str, int] = {
         "app_service": 0,
@@ -220,12 +246,22 @@ def get_environment_health_snapshot(environment_dir: Path | None = None) -> dict
         if item.component in error_counts:
             error_counts[item.component] += 1
 
+    def _log_source_available(comp: str) -> bool:
+        no_entries = f"No log entries available for component '{comp}'."
+        source_path = f"logs/{comp}.log"
+        return not any(no_entries in gap or source_path in gap for gap in log_res.missing_signals)
+
+    def _degraded_from_logs(comp: str, minimum_errors: int) -> HealthStatus:
+        if _log_source_available(comp) and error_counts.get(comp, 0) >= minimum_errors:
+            return HealthStatus.DEGRADED
+        return HealthStatus.UNKNOWN
+
     def _status_for(comp: str) -> HealthStatus:
         errs = error_counts.get(comp, 0)
         if comp == "database":
-            if not db_res.raw_preview:
-                return HealthStatus.UNKNOWN
-            raw = str((db_res.raw_preview or {}).get("status", "UNKNOWN")).upper()
+            if not db_status_valid:
+                return _degraded_from_logs(comp, minimum_errors=2)
+            raw = str(db_status).upper()
             if raw == "CRITICAL":
                 return HealthStatus.CRITICAL
             if raw == "DEGRADED" or errs >= 2:
@@ -233,7 +269,7 @@ def get_environment_health_snapshot(environment_dir: Path | None = None) -> dict
             return HealthStatus.HEALTHY
         if comp == "api_service":
             if not api_res.raw_preview:
-                return HealthStatus.UNKNOWN
+                return _degraded_from_logs(comp, minimum_errors=2)
             ov = (api_res.raw_preview or {}).get("overall", {})
             if float(ov.get("error_rate_pct", 0)) >= 12 or float(ov.get("p95_ms", 0)) >= 2000:
                 return HealthStatus.CRITICAL
@@ -241,8 +277,8 @@ def get_environment_health_snapshot(environment_dir: Path | None = None) -> dict
                 return HealthStatus.DEGRADED
             return HealthStatus.HEALTHY
         if comp == "pipeline":
-            if not pl_res.raw_preview:
-                return HealthStatus.UNKNOWN
+            if not pipeline_status_valid:
+                return _degraded_from_logs(comp, minimum_errors=1)
             runs = (pl_res.raw_preview or {}).get("runs", [])
             recent_fails = sum(1 for r in runs[:3] if str(r.get("status", "")).upper() != "SUCCEEDED")
             if recent_fails >= 2:
@@ -251,11 +287,15 @@ def get_environment_health_snapshot(environment_dir: Path | None = None) -> dict
                 return HealthStatus.DEGRADED
             return HealthStatus.HEALTHY
         if comp == "app_service":
+            if not _log_source_available(comp):
+                return HealthStatus.UNKNOWN
             if errs >= 2:
                 return HealthStatus.CRITICAL if any(a.get("component") == "app_service" for a in alerts) else HealthStatus.DEGRADED
             if errs == 1:
                 return HealthStatus.DEGRADED
             return HealthStatus.HEALTHY
+        if comp == "monitoring" and (not _log_source_available(comp) or not alerts_source_available):
+            return HealthStatus.UNKNOWN
         return HealthStatus.HEALTHY
 
     components = {comp: _status_for(comp).value for comp in error_counts}
@@ -267,7 +307,7 @@ def get_environment_health_snapshot(environment_dir: Path | None = None) -> dict
         "api_raw": api_res.raw_preview,
         "pipeline_raw": pl_res.raw_preview,
         "dependencies": dep_graph,
-        "missing_signals": missing_signals,
+        "missing_signals": list(dict.fromkeys(missing_signals)),
     }
 
 

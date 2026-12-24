@@ -220,7 +220,7 @@ def page_overview() -> None:
                     </div>
                     <div style="font-size:0.8rem;color:#8FA89E;">
                         {errs} error log(s) &nbsp;|&nbsp;
-                        <strong style="color:{'#10B981' if status=='HEALTHY' else ('#F59E0B' if status=='DEGRADED' else '#EF4444')};">{status}</strong>
+                        <strong style="color:{'#10B981' if status=='HEALTHY' else ('#F59E0B' if status=='DEGRADED' else ('#EF4444' if status=='CRITICAL' else '#64748B'))};">{status}</strong>
                     </div>
                 </div>
                 """,

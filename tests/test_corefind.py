@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from core.engine import InvestigationEngine, _score_hypotheses, detect_active_signals
+from core.engine import InvestigationEngine, _score_hypotheses, detect_active_signals, get_environment_health_snapshot
 from core.gemini_provider import synthesize_with_gemini, validate_cited_evidence_ids
 from core.models import EvidenceItem, IncidentStatus
 from core.reporting import report_to_markdown
@@ -125,6 +125,122 @@ def test_one_missing_core_feed_prevents_no_issue_confirmation(tmp_path: Path) ->
     assert any("api_metrics.json" in gap for gap in report.missing_evidence)
     assert "health cannot be confirmed" in report.root_cause.lower()
     assert "nominal api" not in report.root_cause.lower()
+
+
+@pytest.mark.parametrize(
+    "relative_path,component,source_detail",
+    [
+        ("db_health.json", "database", "db_health.json"),
+        ("api_metrics.json", "api_service", "api_metrics.json"),
+        ("pipeline_history.json", "pipeline", "pipeline_history.json"),
+        ("logs/app_service.log", "app_service", "component 'app_service'"),
+        ("logs/monitoring.log", "monitoring", "component 'monitoring'"),
+        ("alerts.json", "monitoring", "alerts.json"),
+    ],
+)
+def test_health_snapshot_marks_components_unknown_when_sources_are_missing(
+    tmp_path: Path,
+    relative_path: str,
+    component: str,
+    source_detail: str,
+) -> None:
+    env_dir, _ = _setup_env(tmp_path, "healthy")
+    (env_dir / relative_path).unlink()
+
+    snapshot = get_environment_health_snapshot(env_dir)
+
+    assert snapshot["components"][component] == "UNKNOWN"
+    assert any(source_detail in gap for gap in snapshot["missing_signals"])
+
+
+@pytest.mark.parametrize(
+    "relative_path,component,source_detail",
+    [
+        ("db_health.json", "database", "db_health.json"),
+        ("api_metrics.json", "api_service", "api_metrics.json"),
+        ("pipeline_history.json", "pipeline", "pipeline_history.json"),
+        ("logs/app_service.log", "app_service", "logs/app_service.log"),
+        ("alerts.json", "monitoring", "alerts.json"),
+    ],
+)
+def test_health_snapshot_marks_components_unknown_when_sources_are_malformed(
+    tmp_path: Path,
+    relative_path: str,
+    component: str,
+    source_detail: str,
+) -> None:
+    env_dir, _ = _setup_env(tmp_path, "healthy")
+    (env_dir / relative_path).write_text("{ invalid", encoding="utf-8")
+
+    snapshot = get_environment_health_snapshot(env_dir)
+
+    assert snapshot["components"][component] == "UNKNOWN"
+    assert any(source_detail in gap and "invalid JSON" in gap for gap in snapshot["missing_signals"])
+
+
+@pytest.mark.parametrize(
+    "filename,field_path",
+    [
+        ("db_health.json", ("status",)),
+        ("pipeline_history.json", ("runs", 0, "status")),
+    ],
+)
+def test_health_snapshot_marks_missing_component_status_fields_unknown(
+    tmp_path: Path,
+    filename: str,
+    field_path: tuple[str | int, ...],
+) -> None:
+    env_dir, _ = _setup_env(tmp_path, "healthy")
+    telemetry_path = env_dir / filename
+    data = json.loads(telemetry_path.read_text(encoding="utf-8"))
+    target = data
+    for key in field_path[:-1]:
+        target = target[key]
+    del target[field_path[-1]]
+    telemetry_path.write_text(json.dumps(data), encoding="utf-8")
+
+    snapshot = get_environment_health_snapshot(env_dir)
+
+    component = "database" if filename == "db_health.json" else "pipeline"
+    assert snapshot["components"][component] == "UNKNOWN"
+    assert any(filename in gap and "status" in gap for gap in snapshot["missing_signals"])
+
+
+def test_health_snapshot_preserves_statuses_with_valid_telemetry(tmp_path: Path) -> None:
+    env_dir, _ = _setup_env(tmp_path, "healthy")
+
+    snapshot = get_environment_health_snapshot(env_dir)
+
+    assert snapshot["components"] == {
+        "app_service": "HEALTHY",
+        "database": "HEALTHY",
+        "api_service": "HEALTHY",
+        "pipeline": "HEALTHY",
+        "monitoring": "HEALTHY",
+    }
+
+
+def test_missing_metric_feed_can_be_degraded_by_valid_component_error_logs(tmp_path: Path) -> None:
+    env_dir, _ = _setup_env(tmp_path, "healthy")
+    (env_dir / "api_metrics.json").unlink()
+    errors = [
+        {
+            "timestamp": f"2026-12-23T16:{minute}:00Z",
+            "level": "ERROR",
+            "component": "api_service",
+            "message": "Service returned an error.",
+        }
+        for minute in ("50", "55")
+    ]
+    (env_dir / "logs" / "api_service.log").write_text(
+        "\n".join(json.dumps(error) for error in errors),
+        encoding="utf-8",
+    )
+
+    snapshot = get_environment_health_snapshot(env_dir)
+
+    assert snapshot["components"]["api_service"] == "DEGRADED"
+    assert any("api_metrics.json" in gap for gap in snapshot["missing_signals"])
 
 
 def test_routine_info_etl_log_is_not_pipeline_failure_support() -> None:

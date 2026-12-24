@@ -1,0 +1,601 @@
+{
+  "logs": {
+    "api_service": [
+      {
+        "timestamp": "2026-12-23T16:50:00Z",
+        "level": "INFO",
+        "component": "api_service",
+        "trace_id": "tr-101",
+        "message": "GET /v1/orders 200 completed in 92ms"
+      },
+      {
+        "timestamp": "2026-12-23T16:55:00Z",
+        "level": "INFO",
+        "component": "api_service",
+        "trace_id": "tr-102",
+        "message": "POST /v1/checkout 201 completed in 118ms"
+      },
+      {
+        "timestamp": "2026-12-23T16:58:00Z",
+        "level": "WARN",
+        "component": "api_service",
+        "trace_id": "tr-103",
+        "message": "Transient client disconnect on /v1/health; connection closed by peer"
+      },
+      {
+        "timestamp": "2026-12-23T16:59:20Z",
+        "level": "INFO",
+        "component": "api_service",
+        "trace_id": "tr-104",
+        "message": "GET /v1/orders 200 completed in 88ms"
+      },
+      {
+        "timestamp": "2026-12-23T16:54:10Z",
+        "level": "ERROR",
+        "component": "api_service",
+        "trace_id": "tr-501",
+        "message": "POST /v1/checkout 503 Service Unavailable \u2014 downstream app_service timed out waiting on DB"
+      },
+      {
+        "timestamp": "2026-12-23T16:55:10Z",
+        "level": "ERROR",
+        "component": "api_service",
+        "trace_id": "tr-504",
+        "message": "GET /v1/orders 504 Gateway Timeout after 4000ms"
+      },
+      {
+        "timestamp": "2026-12-23T16:57:10Z",
+        "level": "WARN",
+        "component": "api_service",
+        "trace_id": "tr-505",
+        "message": "5xx error rate crossed SLO threshold (18.4% > 2.0%)"
+      }
+    ],
+    "app_service": [
+      {
+        "timestamp": "2026-12-23T16:50:20Z",
+        "level": "INFO",
+        "component": "app_service",
+        "trace_id": "tr-101",
+        "message": "Order query returned 14 records in 21ms"
+      },
+      {
+        "timestamp": "2026-12-23T16:56:00Z",
+        "level": "INFO",
+        "component": "app_service",
+        "trace_id": "tr-102",
+        "message": "Checkout transaction committed successfully"
+      },
+      {
+        "timestamp": "2026-12-23T16:59:30Z",
+        "level": "INFO",
+        "component": "app_service",
+        "trace_id": "tr-104",
+        "message": "Healthcheck OK; schema_version=2026.12.01 verified"
+      },
+      {
+        "timestamp": "2026-12-23T16:54:00Z",
+        "level": "ERROR",
+        "component": "app_service",
+        "trace_id": "tr-501",
+        "message": "DB connection acquire timeout after 3000ms: pool exhausted waiting on Primary Database"
+      },
+      {
+        "timestamp": "2026-12-23T16:54:40Z",
+        "level": "ERROR",
+        "component": "app_service",
+        "trace_id": "tr-502",
+        "message": "OperationalError: could not connect to server: FATAL remaining connection slots reserved"
+      },
+      {
+        "timestamp": "2026-12-23T16:57:00Z",
+        "level": "WARN",
+        "component": "app_service",
+        "trace_id": "tr-503",
+        "message": "Healthcheck degraded: database ping failed (timeout 3000ms)"
+      }
+    ],
+    "database": [
+      {
+        "timestamp": "2026-12-23T16:50:10Z",
+        "level": "INFO",
+        "component": "database",
+        "trace_id": "db-01",
+        "message": "Connection pool utilization normal: 18/60 active connections"
+      },
+      {
+        "timestamp": "2026-12-23T16:56:40Z",
+        "level": "INFO",
+        "component": "database",
+        "trace_id": "db-02",
+        "message": "Checkpoint completed in 1.4s; WAL sync healthy"
+      },
+      {
+        "timestamp": "2026-12-23T16:59:35Z",
+        "level": "INFO",
+        "component": "database",
+        "trace_id": "db-03",
+        "message": "Replication lag 12ms; zero lock waits detected"
+      },
+      {
+        "timestamp": "2026-12-23T16:53:00Z",
+        "level": "WARN",
+        "component": "database",
+        "trace_id": "db-201",
+        "message": "Connection pool rising sharply: 54/60 connections active, 18 idle_in_transaction"
+      },
+      {
+        "timestamp": "2026-12-23T16:53:30Z",
+        "level": "ERROR",
+        "component": "database",
+        "trace_id": "db-202",
+        "message": "FATAL: remaining connection slots are reserved for superuser; pool exhausted (60/60)"
+      },
+      {
+        "timestamp": "2026-12-23T16:53:55Z",
+        "level": "ERROR",
+        "component": "database",
+        "trace_id": "db-203",
+        "message": "Connection refused for client app_service: max_connections=60 reached, waiting_queue=34"
+      },
+      {
+        "timestamp": "2026-12-23T16:56:30Z",
+        "level": "ERROR",
+        "component": "database",
+        "trace_id": "db-204",
+        "message": "Idle-in-transaction sessions holding row locks for >180s; deadlock risk elevated"
+      }
+    ],
+    "pipeline": [
+      {
+        "timestamp": "2026-12-23T16:30:00Z",
+        "level": "INFO",
+        "component": "pipeline",
+        "trace_id": "pl-901",
+        "message": "Batch ETL job #481 started for partition 2026-12-23T15"
+      },
+      {
+        "timestamp": "2026-12-23T16:40:00Z",
+        "level": "INFO",
+        "component": "pipeline",
+        "trace_id": "pl-901",
+        "message": "Batch ETL job #481 completed: 124500 rows written, peak_mem_mb=1420"
+      },
+      {
+        "timestamp": "2026-12-23T16:55:20Z",
+        "level": "ERROR",
+        "component": "pipeline",
+        "trace_id": "pl-902",
+        "message": "ETL-482 failed connecting to PostgreSQL source: connection refused / slots exhausted"
+      }
+    ],
+    "monitoring": [
+      {
+        "timestamp": "2026-12-23T16:57:30Z",
+        "level": "INFO",
+        "component": "monitoring",
+        "trace_id": "mon-01",
+        "message": "All 5 monitored services reporting green heartbeats"
+      },
+      {
+        "timestamp": "2026-12-23T16:59:45Z",
+        "level": "INFO",
+        "component": "monitoring",
+        "trace_id": "mon-02",
+        "message": "SLO evaluation pass: error_budget_remaining=98.4%"
+      },
+      {
+        "timestamp": "2026-12-23T16:54:20Z",
+        "level": "WARN",
+        "component": "monitoring",
+        "trace_id": "mon-201",
+        "message": "Alert fired: api_service 5xx error rate 18.4% (baseline 0.2%)"
+      },
+      {
+        "timestamp": "2026-12-23T16:54:30Z",
+        "level": "WARN",
+        "component": "monitoring",
+        "trace_id": "mon-202",
+        "message": "Minor scrape jitter on monitoring node-2 (45ms delay)"
+      },
+      {
+        "timestamp": "2026-12-23T16:56:40Z",
+        "level": "ERROR",
+        "component": "monitoring",
+        "trace_id": "mon-203",
+        "message": "pg_exporter reports 60/60 active connections and 34 waiting clients"
+      }
+    ]
+  },
+  "db_health": {
+    "data_source": "SIMULATED",
+    "timestamp": "2026-12-23T16:59:50Z",
+    "status": "CRITICAL",
+    "reachable": false,
+    "engine": "PostgreSQL 16.4",
+    "max_connections": 60,
+    "active_connections": 60,
+    "idle_in_transaction": 29,
+    "waiting_connections": 34,
+    "connection_refused_count_5m": 184,
+    "connection_timeout_count_5m": 127,
+    "lock_wait_count": 19,
+    "deadlocks_5m": 2,
+    "avg_query_ms": 2840.0,
+    "p95_query_ms": 4950.0,
+    "replication_lag_ms": 12,
+    "disk_usage_pct": 48.0,
+    "cpu_usage_pct": 89.2,
+    "schema_version": "2026.12.01",
+    "table_columns": {
+      "orders": [
+        "id",
+        "customer_id",
+        "total_amount",
+        "status",
+        "created_at"
+      ]
+    },
+    "auth_failures_5m": 0,
+    "permission_denied_count_5m": 0,
+    "recent_errors": [
+      {
+        "timestamp": "2026-12-23T16:53:30Z",
+        "code": "53300",
+        "message": "FATAL: sorry, too many clients already"
+      },
+      {
+        "timestamp": "2026-12-23T16:53:55Z",
+        "code": "08006",
+        "message": "Connection refused / pool exhausted"
+      }
+    ],
+    "active_slow_queries": [
+      {
+        "query_id": "q-71",
+        "duration_ms": 184000,
+        "state": "idle in transaction",
+        "note": "Unclosed transaction holding locks"
+      }
+    ],
+    "recent_migrations": [
+      {
+        "version": "2026.12.01",
+        "applied_at": "2026-12-22T17:00:00Z",
+        "summary": "Add covering index on orders(created_at)"
+      }
+    ]
+  },
+  "api_metrics": {
+    "data_source": "SIMULATED",
+    "timestamp": "2026-12-23T16:59:50Z",
+    "window_minutes": 15,
+    "overall": {
+      "rps": 398.0,
+      "baseline_rps": 405.0,
+      "error_rate_pct": 18.4,
+      "baseline_error_rate_pct": 0.2,
+      "p50_ms": 1420.0,
+      "p95_ms": 3890.0,
+      "p99_ms": 4020.0,
+      "baseline_p95_ms": 155.0,
+      "thread_pool_utilization_pct": 78.0,
+      "upstream_payment_latency_ms": 68.0,
+      "baseline_upstream_latency_ms": 65.0,
+      "retry_amplification_ratio": 1.15
+    },
+    "status_codes": {
+      "2xx": 292000,
+      "4xx": 520,
+      "5xx": 66100,
+      "401_403": 8,
+      "502_503_504": 65900
+    },
+    "endpoints": [
+      {
+        "path": "/v1/orders",
+        "p50_ms": 68,
+        "p95_ms": 3920,
+        "p99_ms": 195,
+        "baseline_p95_ms": 140,
+        "error_rate_pct": 19.2,
+        "rps": 195.0
+      },
+      {
+        "path": "/v1/checkout",
+        "p50_ms": 88,
+        "p95_ms": 4010,
+        "p99_ms": 240,
+        "baseline_p95_ms": 175,
+        "error_rate_pct": 21.8,
+        "rps": 112.0
+      },
+      {
+        "path": "/v1/analytics",
+        "p50_ms": 65,
+        "p95_ms": 138,
+        "p99_ms": 205,
+        "baseline_p95_ms": 142,
+        "error_rate_pct": 0.12,
+        "rps": 105.5
+      }
+    ],
+    "timeseries": [
+      {
+        "timestamp": "2026-12-23T16:45:00Z",
+        "p95_ms": 150,
+        "error_rate_pct": 0.2,
+        "rps": 402
+      },
+      {
+        "timestamp": "2026-12-23T16:48:00Z",
+        "p95_ms": 168,
+        "error_rate_pct": 0.3,
+        "rps": 402
+      },
+      {
+        "timestamp": "2026-12-23T16:51:00Z",
+        "p95_ms": 1240,
+        "error_rate_pct": 4.8,
+        "rps": 402
+      },
+      {
+        "timestamp": "2026-12-23T16:54:00Z",
+        "p95_ms": 3410,
+        "error_rate_pct": 14.9,
+        "rps": 402
+      },
+      {
+        "timestamp": "2026-12-23T16:57:00Z",
+        "p95_ms": 3890,
+        "error_rate_pct": 18.4,
+        "rps": 402
+      },
+      {
+        "timestamp": "2026-12-23T17:00:00Z",
+        "p95_ms": 3920,
+        "error_rate_pct": 19.1,
+        "rps": 402
+      }
+    ]
+  },
+  "pipeline_history": {
+    "data_source": "SIMULATED",
+    "timestamp": "2026-12-23T16:59:50Z",
+    "pipeline_name": "orders_hourly_etl",
+    "consumer_schema_version": "2026.12.01",
+    "last_successful_checkpoint": "2026-12-23T16:40:00Z",
+    "checkpoint_lag_minutes": 18,
+    "memory_limit_mb": 4096,
+    "runs": [
+      {
+        "run_id": "ETL-482",
+        "started_at": "2026-12-23T16:54:50Z",
+        "finished_at": "2026-12-23T16:55:20Z",
+        "status": "FAILED",
+        "rows_processed": 0,
+        "duration_sec": 30,
+        "peak_memory_mb": 480,
+        "exit_code": 1,
+        "stage_failed": "extract_connect",
+        "error_message": "PSQLException: FATAL remaining connection slots are reserved",
+        "partition": "2026-12-23T16"
+      },
+      {
+        "run_id": "ETL-481",
+        "started_at": "2026-12-23T16:30:00Z",
+        "finished_at": "2026-12-23T16:40:00Z",
+        "status": "SUCCEEDED",
+        "rows_processed": 124500,
+        "duration_sec": 600,
+        "peak_memory_mb": 1420,
+        "exit_code": 0,
+        "stage_failed": null,
+        "error_message": null,
+        "partition": "2026-12-23T15"
+      },
+      {
+        "run_id": "ETL-480",
+        "started_at": "2026-12-23T15:30:00Z",
+        "finished_at": "2026-12-23T15:39:40Z",
+        "status": "SUCCEEDED",
+        "rows_processed": 119800,
+        "duration_sec": 580,
+        "peak_memory_mb": 1380,
+        "exit_code": 0,
+        "stage_failed": null,
+        "error_message": null,
+        "partition": "2026-12-23T14"
+      },
+      {
+        "run_id": "ETL-479",
+        "started_at": "2026-12-23T14:30:00Z",
+        "finished_at": "2026-12-23T14:39:50Z",
+        "status": "SUCCEEDED",
+        "rows_processed": 121320,
+        "duration_sec": 590,
+        "peak_memory_mb": 1405,
+        "exit_code": 0,
+        "stage_failed": null,
+        "error_message": null,
+        "partition": "2026-12-23T13"
+      }
+    ]
+  },
+  "config_snapshot": {
+    "data_source": "SIMULATED",
+    "timestamp": "2026-12-23T16:59:50Z",
+    "secrets_redacted": true,
+    "services": {
+      "database": {
+        "max_connections": 60,
+        "statement_timeout_ms": 5000,
+        "idle_in_tx_timeout_ms": 0,
+        "schema_version": "2026.12.01",
+        "service_account_grants": [
+          "CONNECT",
+          "SELECT",
+          "INSERT",
+          "UPDATE"
+        ]
+      },
+      "app_service": {
+        "db_pool_size": 45,
+        "db_pool_timeout_ms": 3000,
+        "expected_schema_version": "2026.12.01",
+        "expected_orders_columns": [
+          "id",
+          "customer_id",
+          "total_amount",
+          "status",
+          "created_at"
+        ],
+        "auth_token_status": "VALID",
+        "auth_token_expires_in_hours": 168,
+        "service_account_role": "app_rw"
+      },
+      "api_service": {
+        "request_timeout_ms": 4000,
+        "upstream_timeout_ms": 2000,
+        "max_retries": 1,
+        "retry_backoff_ms": 200,
+        "worker_threads": 64,
+        "circuit_breaker_enabled": true,
+        "auth_token_status": "VALID"
+      },
+      "pipeline": {
+        "batch_size": 5000,
+        "memory_limit_mb": 4096,
+        "max_retries": 3,
+        "expected_schema_version": "2026.12.01",
+        "expected_orders_columns": [
+          "id",
+          "customer_id",
+          "total_amount",
+          "status",
+          "created_at"
+        ],
+        "auth_token_status": "VALID"
+      },
+      "monitoring": {
+        "scrape_interval_sec": 15,
+        "alert_evaluation_window_sec": 60,
+        "latency_slo_p95_ms": 400,
+        "error_rate_slo_pct": 2.0
+      }
+    }
+  },
+  "dependencies": {
+    "data_source": "SIMULATED",
+    "components": [
+      {
+        "id": "api_service",
+        "display_name": "API Gateway Service",
+        "tier": "edge",
+        "criticality": "critical",
+        "depends_on": [
+          "app_service",
+          "monitoring"
+        ]
+      },
+      {
+        "id": "app_service",
+        "display_name": "Application Service",
+        "tier": "application",
+        "criticality": "critical",
+        "depends_on": [
+          "database",
+          "monitoring"
+        ]
+      },
+      {
+        "id": "database",
+        "display_name": "Primary Database",
+        "tier": "storage",
+        "criticality": "critical",
+        "depends_on": []
+      },
+      {
+        "id": "pipeline",
+        "display_name": "Data Processing Pipeline",
+        "tier": "data",
+        "criticality": "high",
+        "depends_on": [
+          "database",
+          "app_service"
+        ]
+      },
+      {
+        "id": "monitoring",
+        "display_name": "Monitoring & Alerting",
+        "tier": "observability",
+        "criticality": "high",
+        "depends_on": []
+      }
+    ],
+    "edges": [
+      {
+        "source": "api_service",
+        "target": "app_service",
+        "protocol": "HTTPS/gRPC",
+        "critical": true
+      },
+      {
+        "source": "app_service",
+        "target": "database",
+        "protocol": "PostgreSQL/TCP",
+        "critical": true
+      },
+      {
+        "source": "pipeline",
+        "target": "database",
+        "protocol": "PostgreSQL/JDBC",
+        "critical": true
+      },
+      {
+        "source": "pipeline",
+        "target": "app_service",
+        "protocol": "HTTP/REST",
+        "critical": false
+      },
+      {
+        "source": "monitoring",
+        "target": "api_service",
+        "protocol": "Prometheus/scrape",
+        "critical": false
+      },
+      {
+        "source": "monitoring",
+        "target": "app_service",
+        "protocol": "Prometheus/scrape",
+        "critical": false
+      },
+      {
+        "source": "monitoring",
+        "target": "database",
+        "protocol": "pg_exporter",
+        "critical": false
+      },
+      {
+        "source": "monitoring",
+        "target": "pipeline",
+        "protocol": "StatsD/OTLP",
+        "critical": false
+      }
+    ]
+  },
+  "alerts": [
+    {
+      "signal_id": "SIG-DB-001",
+      "timestamp": "2026-12-23T16:54:20Z",
+      "component": "api_service",
+      "signal_type": "ERROR_RATE_SPIKE",
+      "metric_or_code": "HTTP_5XX_RATE",
+      "severity": "CRITICAL",
+      "summary": "API 5xx error rate spiked to 18.4% with cascading 503/504 timeouts across /v1/orders and /v1/checkout.",
+      "observed_value": 18.4,
+      "baseline_value": 0.2,
+      "data_source": "SIMULATED"
+    }
+  ]
+}

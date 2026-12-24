@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+ENV/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Local SQLite database & generated simulated environment snapshots
+data/environment/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite*
+
+# Generated logs
+*.log
+*.log.*
+
+# Temporary files and backups
+*.tmp
+*.temp
+*.bak
+*~
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Pytest / IDE
+.pytest_cache/
+.vscode/
+.idea/

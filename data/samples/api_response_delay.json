@@ -1,0 +1,535 @@
+{
+  "logs": {
+    "api_service": [
+      {
+        "timestamp": "2026-12-23T16:50:00Z",
+        "level": "INFO",
+        "component": "api_service",
+        "trace_id": "tr-101",
+        "message": "GET /v1/orders 200 completed in 92ms"
+      },
+      {
+        "timestamp": "2026-12-23T16:55:00Z",
+        "level": "INFO",
+        "component": "api_service",
+        "trace_id": "tr-102",
+        "message": "POST /v1/checkout 201 completed in 118ms"
+      },
+      {
+        "timestamp": "2026-12-23T16:58:00Z",
+        "level": "WARN",
+        "component": "api_service",
+        "trace_id": "tr-103",
+        "message": "Transient client disconnect on /v1/health; connection closed by peer"
+      },
+      {
+        "timestamp": "2026-12-23T16:59:20Z",
+        "level": "INFO",
+        "component": "api_service",
+        "trace_id": "tr-104",
+        "message": "GET /v1/orders 200 completed in 88ms"
+      },
+      {
+        "timestamp": "2026-12-23T16:52:20Z",
+        "level": "WARN",
+        "component": "api_service",
+        "trace_id": "tr-601",
+        "message": "Upstream payment_gateway latency elevated: 2850ms (baseline 65ms)"
+      },
+      {
+        "timestamp": "2026-12-23T16:52:50Z",
+        "level": "WARN",
+        "component": "api_service",
+        "trace_id": "tr-602",
+        "message": "Retry storm detected on /v1/checkout: retry_count=5 per request, circuit_breaker=DISABLED"
+      },
+      {
+        "timestamp": "2026-12-23T16:53:30Z",
+        "level": "ERROR",
+        "component": "api_service",
+        "trace_id": "tr-603",
+        "message": "Worker thread pool saturated at 96% (61/64 threads blocked waiting on upstream HTTP socket)"
+      },
+      {
+        "timestamp": "2026-12-23T16:55:40Z",
+        "level": "ERROR",
+        "component": "api_service",
+        "trace_id": "tr-604",
+        "message": "GET /v1/orders p95 latency 2940ms; request queue backlog growing due to thread starvation"
+      },
+      {
+        "timestamp": "2026-12-23T16:58:00Z",
+        "level": "ERROR",
+        "component": "api_service",
+        "trace_id": "tr-605",
+        "message": "Client timeout SLA breach: p99=4680ms on api_service"
+      }
+    ],
+    "app_service": [
+      {
+        "timestamp": "2026-12-23T16:50:20Z",
+        "level": "INFO",
+        "component": "app_service",
+        "trace_id": "tr-101",
+        "message": "Order query returned 14 records in 21ms"
+      },
+      {
+        "timestamp": "2026-12-23T16:56:00Z",
+        "level": "INFO",
+        "component": "app_service",
+        "trace_id": "tr-102",
+        "message": "Checkout transaction committed successfully"
+      },
+      {
+        "timestamp": "2026-12-23T16:59:30Z",
+        "level": "INFO",
+        "component": "app_service",
+        "trace_id": "tr-104",
+        "message": "Healthcheck OK; schema_version=2026.12.01 verified"
+      },
+      {
+        "timestamp": "2026-12-23T16:54:20Z",
+        "level": "INFO",
+        "component": "app_service",
+        "trace_id": "tr-606",
+        "message": "Internal DB query duration normal: 16ms average"
+      },
+      {
+        "timestamp": "2026-12-23T16:56:20Z",
+        "level": "WARN",
+        "component": "app_service",
+        "trace_id": "tr-607",
+        "message": "Received duplicate retried requests from api_service (idempotency hits elevated 3.8x)"
+      }
+    ],
+    "database": [
+      {
+        "timestamp": "2026-12-23T16:50:10Z",
+        "level": "INFO",
+        "component": "database",
+        "trace_id": "db-01",
+        "message": "Connection pool utilization normal: 18/60 active connections"
+      },
+      {
+        "timestamp": "2026-12-23T16:56:40Z",
+        "level": "INFO",
+        "component": "database",
+        "trace_id": "db-02",
+        "message": "Checkpoint completed in 1.4s; WAL sync healthy"
+      },
+      {
+        "timestamp": "2026-12-23T16:59:35Z",
+        "level": "INFO",
+        "component": "database",
+        "trace_id": "db-03",
+        "message": "Replication lag 12ms; zero lock waits detected"
+      }
+    ],
+    "pipeline": [
+      {
+        "timestamp": "2026-12-23T16:30:00Z",
+        "level": "INFO",
+        "component": "pipeline",
+        "trace_id": "pl-901",
+        "message": "Batch ETL job #481 started for partition 2026-12-23T15"
+      },
+      {
+        "timestamp": "2026-12-23T16:40:00Z",
+        "level": "INFO",
+        "component": "pipeline",
+        "trace_id": "pl-901",
+        "message": "Batch ETL job #481 completed: 124500 rows written, peak_mem_mb=1420"
+      }
+    ],
+    "monitoring": [
+      {
+        "timestamp": "2026-12-23T16:57:30Z",
+        "level": "INFO",
+        "component": "monitoring",
+        "trace_id": "mon-01",
+        "message": "All 5 monitored services reporting green heartbeats"
+      },
+      {
+        "timestamp": "2026-12-23T16:59:45Z",
+        "level": "INFO",
+        "component": "monitoring",
+        "trace_id": "mon-02",
+        "message": "SLO evaluation pass: error_budget_remaining=98.4%"
+      },
+      {
+        "timestamp": "2026-12-23T16:53:40Z",
+        "level": "WARN",
+        "component": "monitoring",
+        "trace_id": "mon-301",
+        "message": "Alert fired: api_service p95 latency reached 2940ms (SLO 400ms)"
+      },
+      {
+        "timestamp": "2026-12-23T16:56:00Z",
+        "level": "INFO",
+        "component": "monitoring",
+        "trace_id": "mon-302",
+        "message": "Database and ETL pipeline health checks remain nominal"
+      }
+    ]
+  },
+  "db_health": {
+    "data_source": "SIMULATED",
+    "timestamp": "2026-12-23T16:59:50Z",
+    "status": "HEALTHY",
+    "reachable": true,
+    "engine": "PostgreSQL 16.4",
+    "max_connections": 60,
+    "active_connections": 18,
+    "idle_in_transaction": 0,
+    "waiting_connections": 0,
+    "connection_refused_count_5m": 0,
+    "connection_timeout_count_5m": 0,
+    "lock_wait_count": 0,
+    "deadlocks_5m": 0,
+    "avg_query_ms": 14.2,
+    "p95_query_ms": 42.5,
+    "replication_lag_ms": 12,
+    "disk_usage_pct": 48.0,
+    "cpu_usage_pct": 24.5,
+    "schema_version": "2026.12.01",
+    "table_columns": {
+      "orders": [
+        "id",
+        "customer_id",
+        "total_amount",
+        "status",
+        "created_at"
+      ]
+    },
+    "auth_failures_5m": 0,
+    "permission_denied_count_5m": 0,
+    "recent_errors": [],
+    "active_slow_queries": [],
+    "recent_migrations": [
+      {
+        "version": "2026.12.01",
+        "applied_at": "2026-12-22T17:00:00Z",
+        "summary": "Add covering index on orders(created_at)"
+      }
+    ]
+  },
+  "api_metrics": {
+    "data_source": "SIMULATED",
+    "timestamp": "2026-12-23T16:59:50Z",
+    "window_minutes": 15,
+    "overall": {
+      "rps": 438.0,
+      "baseline_rps": 405.0,
+      "error_rate_pct": 3.4,
+      "baseline_error_rate_pct": 0.2,
+      "p50_ms": 1180.0,
+      "p95_ms": 2940.0,
+      "p99_ms": 4680.0,
+      "baseline_p95_ms": 155.0,
+      "thread_pool_utilization_pct": 96.2,
+      "upstream_payment_latency_ms": 2850.0,
+      "baseline_upstream_latency_ms": 65.0,
+      "retry_amplification_ratio": 4.2
+    },
+    "status_codes": {
+      "2xx": 351000,
+      "4xx": 640,
+      "5xx": 12400,
+      "401_403": 8,
+      "502_503_504": 11900
+    },
+    "endpoints": [
+      {
+        "path": "/v1/orders",
+        "p50_ms": 980,
+        "p95_ms": 2580,
+        "p99_ms": 3980,
+        "baseline_p95_ms": 140,
+        "error_rate_pct": 2.9,
+        "rps": 195.0
+      },
+      {
+        "path": "/v1/checkout",
+        "p50_ms": 1820,
+        "p95_ms": 3640,
+        "p99_ms": 5120,
+        "baseline_p95_ms": 175,
+        "error_rate_pct": 5.1,
+        "rps": 112.0
+      },
+      {
+        "path": "/v1/analytics",
+        "p50_ms": 65,
+        "p95_ms": 138,
+        "p99_ms": 205,
+        "baseline_p95_ms": 142,
+        "error_rate_pct": 0.12,
+        "rps": 105.5
+      }
+    ],
+    "timeseries": [
+      {
+        "timestamp": "2026-12-23T16:45:00Z",
+        "p95_ms": 148,
+        "error_rate_pct": 0.2,
+        "rps": 405
+      },
+      {
+        "timestamp": "2026-12-23T16:48:00Z",
+        "p95_ms": 195,
+        "error_rate_pct": 0.3,
+        "rps": 410
+      },
+      {
+        "timestamp": "2026-12-23T16:51:00Z",
+        "p95_ms": 1120,
+        "error_rate_pct": 1.1,
+        "rps": 422
+      },
+      {
+        "timestamp": "2026-12-23T16:54:00Z",
+        "p95_ms": 2350,
+        "error_rate_pct": 2.4,
+        "rps": 434
+      },
+      {
+        "timestamp": "2026-12-23T16:57:00Z",
+        "p95_ms": 2940,
+        "error_rate_pct": 3.4,
+        "rps": 438
+      },
+      {
+        "timestamp": "2026-12-23T17:00:00Z",
+        "p95_ms": 3010,
+        "error_rate_pct": 3.6,
+        "rps": 441
+      }
+    ]
+  },
+  "pipeline_history": {
+    "data_source": "SIMULATED",
+    "timestamp": "2026-12-23T16:59:50Z",
+    "pipeline_name": "orders_hourly_etl",
+    "consumer_schema_version": "2026.12.01",
+    "last_successful_checkpoint": "2026-12-23T16:40:00Z",
+    "checkpoint_lag_minutes": 18,
+    "memory_limit_mb": 4096,
+    "runs": [
+      {
+        "run_id": "ETL-481",
+        "started_at": "2026-12-23T16:30:00Z",
+        "finished_at": "2026-12-23T16:40:00Z",
+        "status": "SUCCEEDED",
+        "rows_processed": 124500,
+        "duration_sec": 600,
+        "peak_memory_mb": 1420,
+        "exit_code": 0,
+        "stage_failed": null,
+        "error_message": null,
+        "partition": "2026-12-23T15"
+      },
+      {
+        "run_id": "ETL-480",
+        "started_at": "2026-12-23T15:30:00Z",
+        "finished_at": "2026-12-23T15:39:40Z",
+        "status": "SUCCEEDED",
+        "rows_processed": 119800,
+        "duration_sec": 580,
+        "peak_memory_mb": 1380,
+        "exit_code": 0,
+        "stage_failed": null,
+        "error_message": null,
+        "partition": "2026-12-23T14"
+      },
+      {
+        "run_id": "ETL-479",
+        "started_at": "2026-12-23T14:30:00Z",
+        "finished_at": "2026-12-23T14:39:50Z",
+        "status": "SUCCEEDED",
+        "rows_processed": 121320,
+        "duration_sec": 590,
+        "peak_memory_mb": 1405,
+        "exit_code": 0,
+        "stage_failed": null,
+        "error_message": null,
+        "partition": "2026-12-23T13"
+      }
+    ]
+  },
+  "config_snapshot": {
+    "data_source": "SIMULATED",
+    "timestamp": "2026-12-23T16:59:50Z",
+    "secrets_redacted": true,
+    "services": {
+      "database": {
+        "max_connections": 60,
+        "statement_timeout_ms": 5000,
+        "idle_in_tx_timeout_ms": 10000,
+        "schema_version": "2026.12.01",
+        "service_account_grants": [
+          "CONNECT",
+          "SELECT",
+          "INSERT",
+          "UPDATE"
+        ]
+      },
+      "app_service": {
+        "db_pool_size": 20,
+        "db_pool_timeout_ms": 3000,
+        "expected_schema_version": "2026.12.01",
+        "expected_orders_columns": [
+          "id",
+          "customer_id",
+          "total_amount",
+          "status",
+          "created_at"
+        ],
+        "auth_token_status": "VALID",
+        "auth_token_expires_in_hours": 168,
+        "service_account_role": "app_rw"
+      },
+      "api_service": {
+        "request_timeout_ms": 4000,
+        "upstream_timeout_ms": 12000,
+        "max_retries": 5,
+        "retry_backoff_ms": 25,
+        "worker_threads": 64,
+        "circuit_breaker_enabled": false,
+        "auth_token_status": "VALID"
+      },
+      "pipeline": {
+        "batch_size": 5000,
+        "memory_limit_mb": 4096,
+        "max_retries": 3,
+        "expected_schema_version": "2026.12.01",
+        "expected_orders_columns": [
+          "id",
+          "customer_id",
+          "total_amount",
+          "status",
+          "created_at"
+        ],
+        "auth_token_status": "VALID"
+      },
+      "monitoring": {
+        "scrape_interval_sec": 15,
+        "alert_evaluation_window_sec": 60,
+        "latency_slo_p95_ms": 400,
+        "error_rate_slo_pct": 2.0
+      }
+    }
+  },
+  "dependencies": {
+    "data_source": "SIMULATED",
+    "components": [
+      {
+        "id": "api_service",
+        "display_name": "API Gateway Service",
+        "tier": "edge",
+        "criticality": "critical",
+        "depends_on": [
+          "app_service",
+          "monitoring"
+        ]
+      },
+      {
+        "id": "app_service",
+        "display_name": "Application Service",
+        "tier": "application",
+        "criticality": "critical",
+        "depends_on": [
+          "database",
+          "monitoring"
+        ]
+      },
+      {
+        "id": "database",
+        "display_name": "Primary Database",
+        "tier": "storage",
+        "criticality": "critical",
+        "depends_on": []
+      },
+      {
+        "id": "pipeline",
+        "display_name": "Data Processing Pipeline",
+        "tier": "data",
+        "criticality": "high",
+        "depends_on": [
+          "database",
+          "app_service"
+        ]
+      },
+      {
+        "id": "monitoring",
+        "display_name": "Monitoring & Alerting",
+        "tier": "observability",
+        "criticality": "high",
+        "depends_on": []
+      }
+    ],
+    "edges": [
+      {
+        "source": "api_service",
+        "target": "app_service",
+        "protocol": "HTTPS/gRPC",
+        "critical": true
+      },
+      {
+        "source": "app_service",
+        "target": "database",
+        "protocol": "PostgreSQL/TCP",
+        "critical": true
+      },
+      {
+        "source": "pipeline",
+        "target": "database",
+        "protocol": "PostgreSQL/JDBC",
+        "critical": true
+      },
+      {
+        "source": "pipeline",
+        "target": "app_service",
+        "protocol": "HTTP/REST",
+        "critical": false
+      },
+      {
+        "source": "monitoring",
+        "target": "api_service",
+        "protocol": "Prometheus/scrape",
+        "critical": false
+      },
+      {
+        "source": "monitoring",
+        "target": "app_service",
+        "protocol": "Prometheus/scrape",
+        "critical": false
+      },
+      {
+        "source": "monitoring",
+        "target": "database",
+        "protocol": "pg_exporter",
+        "critical": false
+      },
+      {
+        "source": "monitoring",
+        "target": "pipeline",
+        "protocol": "StatsD/OTLP",
+        "critical": false
+      }
+    ]
+  },
+  "alerts": [
+    {
+      "signal_id": "SIG-API-001",
+      "timestamp": "2026-12-23T16:53:40Z",
+      "component": "api_service",
+      "signal_type": "LATENCY_SPIKE",
+      "metric_or_code": "API_P95_LATENCY_MS",
+      "severity": "HIGH",
+      "summary": "API gateway p95 response latency jumped to 2940ms (19x above 155ms baseline) with worker pool saturation.",
+      "observed_value": 2940.0,
+      "baseline_value": 155.0,
+      "data_source": "SIMULATED"
+    }
+  ]
+}

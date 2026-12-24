@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,7 +12,13 @@ import pytest
 
 from core.engine import InvestigationEngine, _score_hypotheses, detect_active_signals, get_environment_health_snapshot
 from core.gemini_provider import synthesize_with_gemini, validate_cited_evidence_ids
-from core.models import EvidenceItem, IncidentStatus
+from core.models import (
+    CURRENT_CONFIDENCE_FORMULA_VERSION,
+    UNKNOWN_CONFIDENCE_FORMULA_VERSION,
+    EvidenceItem,
+    IncidentStatus,
+    InvestigationReport,
+)
 from core.reporting import report_to_markdown
 from core.security import ReadOnlyGuard, ReadOnlyViolationError, TelemetryDataError
 from core.storage import IncidentStore
@@ -27,6 +34,46 @@ def _setup_env(tmp_path: Path, scenario: str) -> tuple[Path, IncidentStore]:
     deploy_scenario(scenario, target_dir=env_dir, base_time=FIXED_BASE)
     store = IncidentStore(db_path=db_path)
     return env_dir, store
+
+
+def _insert_legacy_report(store: IncidentStore, report: InvestigationReport) -> tuple[str, str]:
+    report_json = json.loads(report.model_dump_json())
+    report_json["confidence_score"] = 97.0
+    breakdown = report_json["confidence_breakdown"]
+    breakdown["total_score"] = 97.0
+    breakdown.pop("scoring_formula_version", None)
+    breakdown.pop("scoring_method", None)
+    breakdown["formula_explanation"] = (
+        "Signal Strength + Evidence Diversity + Causal/Dependency Fit + Margin "
+        "- Contradiction Penalty - Missing Coverage Penalty = 97.0%"
+    )
+    serialized = json.dumps(report_json)
+    with sqlite3.connect(store.db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO investigations (
+                incident_id, generated_at, classification, severity, status,
+                primary_component, affected_components, root_cause, confidence_score,
+                reasoning_engine, scenario_label, data_source_label, report_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                report_json["incident_id"],
+                report_json["generated_at"],
+                report_json["classification"],
+                report_json["severity"],
+                report_json["status"],
+                report_json["primary_component"],
+                json.dumps(report_json["affected_components"]),
+                report_json["root_cause"],
+                report_json["confidence_score"],
+                report_json["reasoning_engine"],
+                report_json.get("scenario_label"),
+                report_json["data_source_label"],
+                serialized,
+            ),
+        )
+    return report_json["incident_id"], serialized
 
 
 @pytest.mark.parametrize(
@@ -562,6 +609,103 @@ def test_storage_summary_and_delete(tmp_path: Path) -> None:
     assert stats_after_delete["audit_total"] == audit_total_before
 
 
+def test_new_confidence_formula_version_is_persisted_and_reported(tmp_path: Path) -> None:
+    env_dir, store = _setup_env(tmp_path, "api_response_delay")
+    report = InvestigationEngine(environment_dir=env_dir, store=store, use_gemini=False).run_investigation(
+        persist=True
+    )
+
+    assert report.confidence_breakdown.scoring_formula_version == CURRENT_CONFIDENCE_FORMULA_VERSION
+    with sqlite3.connect(store.db_path) as conn:
+        stored_json = conn.execute(
+            "SELECT report_json FROM investigations WHERE incident_id = ?",
+            (report.incident_id,),
+        ).fetchone()[0]
+    assert json.loads(stored_json)["confidence_breakdown"]["scoring_formula_version"] == CURRENT_CONFIDENCE_FORMULA_VERSION
+
+    loaded = store.get_report(report.incident_id)
+    assert loaded is not None
+    assert loaded.confidence_score == report.confidence_score
+    assert loaded.confidence_breakdown.scoring_formula_version == CURRENT_CONFIDENCE_FORMULA_VERSION
+    markdown = report_to_markdown(loaded)
+    assert f"**Formula Version:** `{CURRENT_CONFIDENCE_FORMULA_VERSION}`" in markdown
+    assert f"**Method:** {loaded.confidence_breakdown.scoring_method}" in markdown
+
+
+def test_legacy_report_loads_as_unknown_without_rewriting_stored_json(tmp_path: Path) -> None:
+    env_dir, store = _setup_env(tmp_path, "db_connection_failure")
+    report = InvestigationEngine(environment_dir=env_dir, store=store, use_gemini=False).run_investigation(
+        persist=False
+    )
+    incident_id, legacy_json = _insert_legacy_report(store, report)
+
+    loaded = store.get_report(incident_id)
+
+    assert loaded is not None
+    assert loaded.confidence_score == 97.0
+    assert loaded.confidence_breakdown.total_score == 97.0
+    assert loaded.confidence_breakdown.scoring_formula_version == UNKNOWN_CONFIDENCE_FORMULA_VERSION
+    assert loaded.confidence_breakdown.scoring_method == UNKNOWN_CONFIDENCE_FORMULA_VERSION
+    markdown = report_to_markdown(loaded)
+    assert f"**Formula Version:** `{UNKNOWN_CONFIDENCE_FORMULA_VERSION}`" in markdown
+    assert f"**Method:** {UNKNOWN_CONFIDENCE_FORMULA_VERSION}" in markdown
+
+    with sqlite3.connect(store.db_path) as conn:
+        stored_after_load = conn.execute(
+            "SELECT report_json FROM investigations WHERE incident_id = ?",
+            (incident_id,),
+        ).fetchone()[0]
+    assert stored_after_load == legacy_json
+
+
+def test_mixed_legacy_and_current_history_keeps_formula_versions_separate(tmp_path: Path) -> None:
+    env_dir, store = _setup_env(tmp_path, "schema_mismatch")
+    engine = InvestigationEngine(environment_dir=env_dir, store=store, use_gemini=False)
+    current_report = engine.run_investigation(persist=True)
+    legacy_report = engine.run_investigation(persist=False)
+    legacy_id, legacy_json = _insert_legacy_report(store, legacy_report)
+
+    loaded_by_id = {report.incident_id: report for report in store.list_reports()}
+    assert loaded_by_id[current_report.incident_id].confidence_breakdown.scoring_formula_version == (
+        CURRENT_CONFIDENCE_FORMULA_VERSION
+    )
+    assert loaded_by_id[legacy_id].confidence_breakdown.scoring_formula_version == (
+        UNKNOWN_CONFIDENCE_FORMULA_VERSION
+    )
+    assert loaded_by_id[legacy_id].confidence_score == 97.0
+    assert loaded_by_id[current_report.incident_id].confidence_score == current_report.confidence_score
+    with sqlite3.connect(store.db_path) as conn:
+        assert conn.execute(
+            "SELECT report_json FROM investigations WHERE incident_id = ?",
+            (legacy_id,),
+        ).fetchone()[0] == legacy_json
+
+
+def test_duplicate_report_save_does_not_replace_report_or_audit_history(tmp_path: Path) -> None:
+    env_dir, store = _setup_env(tmp_path, "api_response_delay")
+    report = InvestigationEngine(environment_dir=env_dir, store=store, use_gemini=False).run_investigation(
+        persist=True
+    )
+    with sqlite3.connect(store.db_path) as conn:
+        original_json = conn.execute(
+            "SELECT report_json FROM investigations WHERE incident_id = ?",
+            (report.incident_id,),
+        ).fetchone()[0]
+    original_audit = store.list_audit_logs(report.incident_id)
+    conflicting_report = report.model_copy(update={"confidence_score": 1.0})
+
+    with pytest.raises(sqlite3.IntegrityError):
+        store.save_report(conflicting_report)
+
+    with sqlite3.connect(store.db_path) as conn:
+        stored_json = conn.execute(
+            "SELECT report_json FROM investigations WHERE incident_id = ?",
+            (report.incident_id,),
+        ).fetchone()[0]
+    assert stored_json == original_json
+    assert store.list_audit_logs(report.incident_id) == original_audit
+
+
 def test_confidence_formula_reconciles_and_no_artificial_97_cap(tmp_path: Path) -> None:
     scores: dict[str, float] = {}
     for scenario_id in (
@@ -590,6 +734,7 @@ def test_confidence_formula_reconciles_and_no_artificial_97_cap(tmp_path: Path) 
         assert cb.missing_evidence_penalty > 0.0
         assert f"{cb.raw_score:.1f}%" in cb.formula_explanation
         assert "Heuristic Evidence Confidence Score" in cb.scoring_method
+        assert cb.scoring_formula_version == CURRENT_CONFIDENCE_FORMULA_VERSION
         scores[scenario_id] = cb.total_score
 
     # Scenarios with different evidence strength, gaps, and separation must not all collapse to 97.0%
@@ -641,5 +786,6 @@ def test_healthy_baseline_receives_low_incident_confidence(tmp_path: Path) -> No
     rep = InvestigationEngine(environment_dir=env_dir, store=store, use_gemini=False).run_investigation(persist=False)
     assert rep.status == IncidentStatus.NO_ISSUE_CONFIRMED
     assert rep.confidence_score <= 15.0
+    assert rep.confidence_breakdown.scoring_formula_version == CURRENT_CONFIDENCE_FORMULA_VERSION
     assert rep.confidence_breakdown.raw_score == rep.confidence_score
     assert "No anomalous incident evidence in available telemetry" in rep.confidence_breakdown.formula_explanation

@@ -48,6 +48,7 @@ def report_to_markdown(report: InvestigationReport) -> str:
     lines.extend(["## 7. Causal Explanation", report.causal_explanation, ""])
     lines.extend([
         "## 8. Confidence Score Breakdown",
+        f"- **Formula Version:** `{report.confidence_breakdown.scoring_formula_version}`",
         f"- **Method:** {report.confidence_breakdown.scoring_method}",
         f"- **Formula:** {report.confidence_breakdown.formula_explanation}",
         "",

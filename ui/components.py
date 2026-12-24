@@ -131,6 +131,10 @@ def render_full_report(report: InvestigationReport, key_prefix: str = "rep") -> 
             st.plotly_chart(build_hypothesis_scores_figure(report.evaluated_hypotheses), width="stretch", key=f"{key_prefix}_hyp_chart_{report.incident_id}")
         with ch2:
             st.plotly_chart(build_confidence_breakdown_figure(report.confidence_breakdown), width="stretch", key=f"{key_prefix}_conf_chart_{report.incident_id}")
+        st.caption(
+            f"**Formula version:** `{report.confidence_breakdown.scoring_formula_version}` · "
+            f"**Method:** {report.confidence_breakdown.scoring_method}"
+        )
         st.caption(f"**Formula:** {report.confidence_breakdown.formula_explanation}")
 
         for idx, h in enumerate(report.evaluated_hypotheses, start=1):

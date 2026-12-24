@@ -69,7 +69,7 @@ class IncidentStore:
         with self._connect() as conn:
             conn.execute(
                 """
-                INSERT OR REPLACE INTO investigations (
+                INSERT INTO investigations (
                     incident_id, generated_at, classification, severity, status,
                     primary_component, affected_components, root_cause, confidence_score,
                     reasoning_engine, scenario_label, data_source_label, report_json

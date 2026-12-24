@@ -22,6 +22,7 @@ from core.gemini_provider import synthesize_with_gemini
 from core.models import (
     AbnormalSignal,
     ConfidenceBreakdown,
+    CURRENT_CONFIDENCE_FORMULA_VERSION,
     EvidenceItem,
     HealthStatus,
     HypothesisEvaluation,
@@ -617,6 +618,7 @@ def _score_hypotheses(
                 f"- Missing Core Telemetry Penalty ({missing_pen:.1f}; "
                 f"{len(missing_core_sources)} unavailable source(s)) = {raw_conf:.1f}%{clamp_note}"
             ),
+            scoring_formula_version=CURRENT_CONFIDENCE_FORMULA_VERSION,
         )
         return evaluations, breakdown
 
@@ -676,6 +678,7 @@ def _score_hypotheses(
             f"[types={round(missing_type_pen, 1):.1f}, gaps={gap_count}×2.5→{round(reported_gap_pen, 1):.1f}]) "
             f"= {raw_conf:.1f}%{clamp_note}"
         ),
+        scoring_formula_version=CURRENT_CONFIDENCE_FORMULA_VERSION,
     )
     return evaluations, breakdown
 

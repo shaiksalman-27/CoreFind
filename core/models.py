@@ -13,6 +13,10 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
+CURRENT_CONFIDENCE_FORMULA_VERSION = "corefind-heuristic-v2"
+UNKNOWN_CONFIDENCE_FORMULA_VERSION = "LEGACY/UNKNOWN"
+
+
 class Severity(str, Enum):
     LOW = "LOW"
     MEDIUM = "MEDIUM"
@@ -123,8 +127,9 @@ class ConfidenceBreakdown(BaseModel):
     contradiction_penalty: float = 0.0
     missing_evidence_penalty: float = 0.0
     missing_gap_count: int = 0
-    scoring_method: str = "Heuristic Evidence Confidence Score (Non-Calibrated)"
+    scoring_method: str = UNKNOWN_CONFIDENCE_FORMULA_VERSION
     formula_explanation: str = ""
+    scoring_formula_version: str = UNKNOWN_CONFIDENCE_FORMULA_VERSION
 
 
 class HypothesisEvaluation(BaseModel):

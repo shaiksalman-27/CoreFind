@@ -1,44 +1,90 @@
-# CoreFind — Evidence-Based Incident Investigation
+# CoreFind — Evidence-Based Incident Investigation & Remediation Intelligence
 
-> **SHAASTRA 2027 Self-Healing Platform Hackathon — Level 1 Submission (STRICTLY READ-ONLY)**
+> **SHAASTRA 2027 Self-Healing Platform Hackathon — Level 2 Submission**
+> Team: **DEVILS** | Team Lead: Shaik Salman
 
-CoreFind is a Level 1 incident investigation platform for simulated operational telemetry. It detects abnormal signals, gathers evidence through six dedicated **read-only** investigation tools, compares competing failure hypotheses against supporting and contradicting evidence, estimates a transparent confidence score, and generates structured 15-section diagnostic reports. CoreFind provides diagnostic findings and suggested actions; it does not automatically heal or change monitored systems.
+CoreFind is an evidence-based incident investigation and remediation intelligence platform built around simulated operational telemetry. It detects abnormal signals, investigates incidents using read-only tools, identifies evidence-backed root causes, generates remediation proposals, assesses risks, and supports human review and approval.
+
+CoreFind extends its Level 1 diagnostic capabilities with a structured Level 2 remediation workflow. It records human approval decisions and exports complete approval packages in JSON and Markdown formats.
+
+**Important:** CoreFind does not automatically execute remediation or modify operational systems. All proposed changes require human review and remain unexecuted within the platform.
 
 ---
 
 ## Key Features
 
-- **Level 1 Read-Only Security Guard (`core/security.py`)**: Investigation reads are sandboxed to `data/environment/`. Investigation tools cannot write, delete, execute, restart, deploy, or otherwise alter monitored telemetry; prohibited actions raise `ReadOnlyViolationError`. Investigation calls are recorded in an immutable audit trail.
-- **Separate Incident Simulator (`simulator/scenario_engine.py`)**: Generates realistic **SIMULATED** operational telemetry for 5 failure scenarios + a healthy baseline — with **zero embedded answer keys**:
-  1. Database Connection Failure
-  2. API Response Delay
-  3. Data Pipeline Failure
-  4. Schema Mismatch
-  5. Authentication / Permission Failure
-- **6 Reusable Read-Only Investigation Tools (`tools/investigation_tools.py`)**:
+### Level 1 — Evidence-Based Investigation
+
+- **Read-Only Security Guard (`core/security.py`):** Restricts investigation operations to simulated telemetry. Prohibited write or modification attempts raise `ReadOnlyViolationError`.
+- **Incident Simulator (`simulator/scenario_engine.py`):** Generates simulated telemetry for five failure scenarios and a healthy baseline.
+- **Six Investigation Tools (`tools/investigation_tools.py`):**
   - `read_application_logs`
   - `check_database_health`
   - `inspect_api_metrics`
   - `check_pipeline_history`
   - `inspect_configuration`
   - `check_component_dependencies`
-- **Multi-Hypothesis Evidence Engine (`core/engine.py`)**: Correlates anomalies, builds chronological timelines, scores competing hypotheses with supporting/contradicting evidence IDs (`EV-xxx`), computes a transparent confidence formula, flags missing evidence, and produces suggestion-only recommended actions.
-- **Optional Gemini AI Integration (`core/gemini_provider.py`)**: Works completely **offline with zero API keys** using the Local Deterministic Engine. When `GEMINI_API_KEY` is configured in `.env`, Gemini refines the narrative while a strict verifier strips any ungrounded/hallucinated evidence IDs.
-- **Local SQLite Persistence (`core/storage.py`)**: Saves reports and audit logs to `data/corefind.db`, separate from monitored telemetry, with Markdown and JSON report exports.
-- **Enterprise Dark-Emerald Streamlit Dashboard (`app.py`)**: Interactive dependency topology graph, KPI cards, live step-by-step investigation console, incident history browser, evidence explorer, and guardrail test button.
+- **Evidence-Based Diagnosis (`core/engine.py`):** Collects evidence, compares competing hypotheses, identifies supporting and contradicting evidence, and calculates transparent confidence scores.
+- **Optional Gemini Integration (`core/gemini_provider.py`):** Supports optional AI-assisted narrative generation with a local deterministic fallback.
+- **SQLite Persistence (`core/storage.py`):** Stores investigation reports and audit history separately from simulated operational telemetry.
 
-## Investigation Approach
+### Level 2 — Remediation Intelligence
 
-CoreFind follows **Observe → Detect → Investigate → Diagnose**:
+- **Remediation Plan Generation (`core/remediation.py`):** Generates structured remediation proposals based on the diagnosed incident.
+- **Risk Assessment:** Classifies proposed remediation risk and provides supporting risk details.
+- **Affected Component Identification:** Lists components potentially affected by the proposed change.
+- **Prerequisites:** Identifies preparation and review requirements before any operational change.
+- **Validation Plan:** Provides structured validation steps for evaluating a proposed remediation.
+- **Rollback Plan:** Documents recovery considerations if a proposed change does not produce the expected result.
 
-1. **Observe** simulated monitoring signals and telemetry.
-2. **Detect** abnormal signals and identify unavailable or invalid telemetry without treating missing data as proof of health.
-3. **Investigate** by collecting evidence through the read-only tools. Retrieved evidence is registered with IDs; source errors and evidence gaps are reported.
-4. **Diagnose** by comparing competing hypotheses against supporting and contradicting evidence, including relevant timeline context.
+### Human Approval Centre (`core/approval.py`)
 
-The diagnosis is evidence-based: observed facts are distinguished from inferred causes, and the report references evidence used in its explanations. Hypothesis scores represent the relative fit of each candidate explanation; the incident confidence score is a separate, transparent heuristic estimate derived from the collected evidence and its limitations. It is not a guarantee or a promise of certainty.
+CoreFind provides a human-in-the-loop approval workflow with three possible decisions:
 
-Recommended corrective actions are **suggestions only**. CoreFind does not execute them. Any corrective action requires human review and approval, and must be carried out outside CoreFind.
+- `APPROVED`
+- `REJECTED`
+- `CHANGES_REQUESTED`
+
+Each approval record includes:
+
+- Plan and incident identifiers
+- Reviewer name
+- Decision
+- Review comments
+- Decision timestamp
+- Execution status
+
+Approval decisions are persisted locally in `data/remediation_approvals.json`.
+
+**Recording approval does not execute the proposed remediation.**
+
+### Complete Approval Package Export
+
+CoreFind supports two export formats:
+
+1. **JSON:** Structured remediation plan, approval history, and execution safety information.
+2. **Markdown:** Human-readable remediation and approval report containing incident details, risk assessment, prerequisites, validation steps, rollback plan, and reviewer decisions.
+
+Both exports explicitly retain the `NOT_EXECUTED` execution status.
+
+---
+
+## Investigation and Remediation Workflow
+
+CoreFind follows:
+
+**Observe → Detect → Investigate → Diagnose → Recommend → Review → Record Approval → Export**
+
+1. **Observe:** Monitor simulated operational signals.
+2. **Detect:** Identify abnormal signals and telemetry issues.
+3. **Investigate:** Collect evidence using read-only investigation tools.
+4. **Diagnose:** Compare competing failure hypotheses and identify the most likely root cause.
+5. **Recommend:** Generate a structured remediation proposal with risk, impact, prerequisites, validation, and rollback information.
+6. **Review:** Present the proposal to a human reviewer.
+7. **Record Approval:** Save the reviewer's decision and comments.
+8. **Export:** Generate JSON and Markdown approval packages.
+
+The diagnosis distinguishes observed evidence from inferred causes. Confidence scores are heuristic estimates and do not guarantee diagnostic certainty.
 
 ---
 
@@ -46,103 +92,167 @@ Recommended corrective actions are **suggestions only**. CoreFind does not execu
 
 ```text
 corefind/
-├── app.py                        # Streamlit dashboard and demo workflow
-├── README.md                     # Setup, architecture, safety, and demo guide
-├── requirements.txt              # Python dependencies
-├── .gitignore                    # Excludes secrets and generated/runtime files
-├── .env.example                  # Optional Gemini API configuration template
+├── app.py
+├── README.md
+├── requirements.txt
+├── .gitignore
+├── .env.example
 ├── .streamlit/
-│   └── config.toml               # Streamlit theme configuration
+│   └── config.toml
 ├── core/
-│   ├── config.py                 # App paths and environment loading
-│   ├── models.py                 # Signals, evidence, hypotheses, and report schemas
-│   ├── security.py               # ReadOnlyGuard and path-traversal protection
-│   ├── storage.py                # Local report and audit-log persistence
-│   ├── engine.py                 # Read-only investigation and scoring
-│   ├── gemini_provider.py        # Optional Gemini synthesis and evidence-ID verifier
-│   └── reporting.py              # Markdown report formatter
+│   ├── config.py
+│   ├── models.py
+│   ├── security.py
+│   ├── storage.py
+│   ├── engine.py
+│   ├── gemini_provider.py
+│   ├── reporting.py
+│   ├── remediation.py
+│   └── approval.py
 ├── tools/
-│   └── investigation_tools.py    # Six reusable read-only investigation tools
+│   └── investigation_tools.py
 ├── simulator/
-│   └── scenario_engine.py        # Simulated telemetry scenario generator
+│   └── scenario_engine.py
 ├── ui/
-│   ├── theme.py                  # Dashboard theme
-│   ├── charts.py                 # Topology, latency, and hypothesis charts
-│   └── components.py             # Dashboard components and report renderer
+│   ├── theme.py
+│   ├── charts.py
+│   └── components.py
 ├── data/
-│   ├── samples/                  # Static simulated scenario fixtures (included)
-│   ├── environment/              # Generated locally at runtime; not included in GitHub
-│   └── corefind.db               # Generated local report/audit database; not included in GitHub
+│   ├── samples/
+│   ├── environment/
+│   ├── corefind.db
+│   └── remediation_approvals.json
 └── tests/
-    └── test_corefind.py          # Automated pytest suite
+    ├── test_corefind.py
+    ├── test_remediation.py
+    └── test_approval.py
 ```
+
+Generated runtime data files are created locally and should not be committed unless explicitly required.
 
 ---
 
-## Setup and Run (Windows 11)
+## Setup and Run — Windows 11
 
-Use PowerShell and open the project folder. Python **3.12.10** is the tested version.
+Python **3.12.10** is the tested version.
 
-```powershell
-cd D:\corefind
-py -3.12 --version
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+Open Command Prompt:
+
+```cmd
+D:
+cd \corefind
+python --version
 ```
 
-Confirm the version output is `Python 3.12.10`. If PowerShell blocks virtual-environment activation due to the machine's execution policy, follow your organization's policy or use the environment's Python executable directly as `.venv\Scripts\python.exe`.
+Create and activate a virtual environment if needed:
+
+```cmd
+python -m venv .venv
+.venv\Scripts\activate
+```
 
 ### Install dependencies
 
-```powershell
+```cmd
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-### Optional: configure Gemini
+### Optional Gemini configuration
 
-Gemini configuration is optional. CoreFind runs without an API key using its **Local Deterministic Engine** fallback. To optionally enable Gemini (a key can be obtained from [Google AI Studio](https://aistudio.google.com/)):
+CoreFind supports a Local Deterministic Engine fallback without requiring a Gemini API key.
 
-```powershell
-Copy-Item .env.example .env
+To configure Gemini, copy `.env.example` to `.env`, then provide your key:
+
+```text
+GEMINI_API_KEY=your_api_key_here
 ```
 
-Then open `.env` and paste your key into `GEMINI_API_KEY=...`.
-Do not commit `.env` or share your API key. Without a configured key, CoreFind continues using local fallback; Gemini availability may require network access.
+Never commit `.env` or expose API credentials.
 
-### Run all tests
+### Run tests
 
-```powershell
-python -m pytest -v
+```cmd
+python -m pytest -q
 ```
 
-### Start the Streamlit application
+### Launch the application
 
-```powershell
+```cmd
 python -m streamlit run app.py
 ```
 
-Then open the printed URL (normally `http://localhost:8501`) in your browser.
-
-Using `python -m pip`, `python -m pytest`, and `python -m streamlit` runs these tools through the active Python environment rather than standalone executable shims.
+Open the local URL printed in the terminal.
 
 ---
 
-## Judge Demo Flow (60 Seconds)
+## Judge Demonstration Workflow
 
-1. Open **Overview Dashboard** to see system health, dependency topology, and KPIs.
-2. Switch to **Live Demo Console**.
-3. Pick any scenario (e.g., *Database Connection Failure* or *Schema Mismatch*) and click **Trigger Incident Simulation**.
-4. Inspect the detected abnormal signal emitted by monitoring.
-5. Click **Start Read-Only Investigation** and watch CoreFind execute all 7 read-only tool steps live.
-6. Review the **Root Cause**, **Hypothesis Comparison Chart**, **Transparent Confidence Formula**, **Timeline**, **Evidence Registry**, **Missing Evidence**, and **Suggestion-Only Actions**.
-7. Download the report as Markdown or JSON, or verify read-only blocking in **Evidence & Security Audit → Simulate Blocked Write Attempt**.
+1. Open the Overview Dashboard.
+2. Navigate to Live Demo Console.
+3. Select a simulated incident scenario, such as Schema Mismatch.
+4. Trigger the incident simulation.
+5. Run the investigation.
+6. Review the root cause, evidence registry, hypothesis comparison, and confidence score.
+7. Inspect the generated remediation proposal.
+8. Review its risk, affected components, prerequisites, validation steps, and rollback plan.
+9. Enter a reviewer name and comments in the Human Approval Centre.
+10. Select Approve, Reject, or Request Changes.
+11. Inspect the recorded approval history.
+12. Download the complete JSON approval package.
+13. Download the human-readable Markdown approval report.
+
+The demonstration should show that a recorded approval does not trigger automatic execution.
 
 ---
 
-## Data & Safety Disclaimer
+## Testing
 
-- All operational telemetry is **SIMULATED** and explicitly labeled `SIMULATED`.
-- Investigation is **Level 1 READ-ONLY**: its tools do not modify, delete, or execute against operational telemetry or monitored systems. The separate simulator generates local simulated telemetry for the demo, and CoreFind writes its own reports and audit history to its local SQLite database.
-- `data/environment/` and `data/corefind.db` are created locally at runtime and are excluded from GitHub. They are not sample inputs to commit; the static fixtures under `data/samples/` are included.
-- CoreFind does not automatically heal, apply configuration changes, restart services, or deploy fixes. Corrective actions in reports are advisory and require human review and approval before any action is taken outside the platform.
+The current verified test result during development:
+
+```text
+61 passed
+```
+
+The test suite covers the existing investigation engine, remediation plan generation, approval persistence, and execution-safety behavior.
+
+Run the tests locally before submission:
+
+```cmd
+python -m pytest -q
+```
+
+---
+
+## Safety and Execution Boundaries
+
+- All operational telemetry used in the demonstration is simulated.
+- Investigation tools are designed to operate in read-only mode.
+- CoreFind does not automatically restart services, deploy changes, modify configurations, or execute database migrations.
+- Remediation plans are proposals, not executed fixes.
+- Human approval decisions are recorded separately from operational execution.
+- The execution status remains `NOT_EXECUTED`.
+- Validation and rollback steps are documented for human review.
+- The local application stores its own reports and approval history separately from simulated operational telemetry.
+
+CoreFind demonstrates evidence-based diagnosis, remediation planning, and human-controlled approval without claiming automatic production remediation.
+
+---
+
+## Team
+
+**Team Name:** DEVILS
+
+**Team Lead:** Shaik Salman
+
+**Team Member:** Shaik Salam
+
+**Project:** CoreFind
+
+**Event:** SHAASTRA 2027 — Self-Healing Platform Hackathon
+
+**GitHub Repository:** https://github.com/shaiksalman-27/CoreFind
+
+---
+
+*CoreFind — From Evidence-Based Incident Diagnosis to Human-Approved Remediation Planning.*

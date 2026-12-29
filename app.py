@@ -23,6 +23,8 @@ from core.engine import (
     get_environment_health_snapshot,
 )
 from core.gemini_provider import get_ai_status
+from core.remediation import generate_remediation_plan
+from core.approval import ApprovalRecord, save_approval, get_approval_history
 from core.security import ReadOnlyGuard, ReadOnlyViolationError, TelemetryDataError
 from core.storage import IncidentStore
 from simulator.scenario_engine import SCENARIOS, deploy_scenario, ensure_environment_initialized
@@ -420,6 +422,217 @@ def page_demo_console() -> None:
         loaded = store.get_report(st.session_state["active_report_id"])
         if loaded:
             render_full_report(loaded, key_prefix="demo")
+
+            st.markdown("---")
+            st.markdown("## Step 5 · Remediation Intelligence")
+
+            plan = generate_remediation_plan(loaded)
+
+            st.subheader("Proposed Fix")
+            st.info(plan.proposed_change)
+
+            st.write("**Target Component:**", plan.target_component)
+            st.write("**Risk Level:**", plan.risk_level)
+            st.write("**Reason:**", plan.rationale)
+
+            st.subheader("Affected Components")
+            for component in plan.affected_components:
+                st.write(f"- {component}")
+
+            st.subheader("Prerequisites")
+            for item in plan.prerequisites:
+                st.write(f"- {item}")
+
+            st.subheader("Validation Plan")
+            for index, item in enumerate(plan.validation_steps, 1):
+                st.write(f"{index}. {item}")
+
+            st.subheader("Rollback Plan")
+            for index, item in enumerate(plan.rollback_plan, 1):
+                st.write(f"{index}. {item}")
+
+            st.warning(
+                "Human approval required. CoreFind does not automatically "
+                "execute or apply this proposed remediation."
+            )
+
+            st.download_button(
+                "Download Remediation Plan (JSON)",
+                data=plan.model_dump_json(indent=2),
+                file_name=f"{plan.plan_id}.json",
+                mime="application/json",
+            )
+
+            st.markdown("---")
+            st.markdown("## Step 6 · Human Approval Centre")
+
+            st.caption(
+                "Review the remediation proposal and record your decision. "
+                "Recording approval does not execute the proposed change."
+            )
+
+            reviewer = st.text_input(
+                "Reviewer Name",
+                key=f"reviewer_{plan.plan_id}",
+            )
+
+            comments = st.text_area(
+                "Review Comments",
+                key=f"comments_{plan.plan_id}",
+                placeholder="Explain your approval decision or requested changes...",
+            )
+
+            col1, col2, col3 = st.columns(3)
+
+            with col1:
+                approve_clicked = st.button(
+                    "Approve",
+                    key=f"approve_{plan.plan_id}",
+                    disabled=not reviewer.strip(),
+                    type="primary",
+                    width="stretch",
+                )
+
+            with col2:
+                reject_clicked = st.button(
+                    "Reject",
+                    key=f"reject_{plan.plan_id}",
+                    disabled=not reviewer.strip(),
+                    width="stretch",
+                )
+
+            with col3:
+                changes_clicked = st.button(
+                    "Request Changes",
+                    key=f"changes_{plan.plan_id}",
+                    disabled=not reviewer.strip(),
+                    width="stretch",
+                )
+
+            decision = None
+
+            if approve_clicked:
+                decision = "APPROVED"
+            elif reject_clicked:
+                decision = "REJECTED"
+            elif changes_clicked:
+                decision = "CHANGES_REQUESTED"
+
+            if decision:
+                record = ApprovalRecord(
+                    plan_id=plan.plan_id,
+                    incident_id=plan.incident_id,
+                    decision=decision,
+                    reviewer=reviewer.strip(),
+                    comments=comments.strip(),
+                )
+
+                save_approval(record)
+
+                st.success(f"Decision recorded: {decision}")
+                st.info("Execution status: NOT_EXECUTED")
+
+            st.markdown("### Approval History")
+
+            history = [
+                item for item in get_approval_history()
+                if item.plan_id == plan.plan_id
+            ]
+
+            if history:
+                for item in reversed(history):
+                    st.write(
+                        f"**{item.decision}** — {item.reviewer} "
+                        f"— {item.decided_at}"
+                    )
+                    if item.comments:
+                        st.caption(item.comments)
+            else:
+                st.info("No approval decision recorded for this proposal yet.")
+
+            st.markdown("---")
+            st.markdown("## Step 7 · Complete Approval Package")
+
+            approval_package = {
+                "package_type": "CoreFind Remediation Approval Package",
+                "plan": plan.model_dump(),
+                "approval_history": [
+                    item.model_dump() for item in history
+                ],
+                "execution_status": "NOT_EXECUTED",
+                "automatic_execution": False,
+            }
+
+            st.download_button(
+                "Download Complete Approval Package (JSON)",
+                data=json.dumps(
+                    approval_package,
+                    indent=2,
+                    ensure_ascii=False,
+                ),
+                file_name=f"{plan.plan_id}_approval_package.json",
+                mime="application/json",
+                key=f"approval_json_{plan.plan_id}",
+            )
+
+            markdown_report = f"""# CoreFind Remediation Approval Package
+
+## Incident Details
+- Incident ID: {plan.incident_id}
+- Plan ID: {plan.plan_id}
+- Root Cause: {plan.root_cause}
+- Target Component: {plan.target_component}
+
+## Proposed Remediation
+{plan.proposed_change}
+
+## Rationale
+{plan.rationale}
+
+## Expected Outcome
+{plan.expected_outcome}
+
+## Risk Assessment
+- Risk Level: {plan.risk_level}
+- Risk Details: {plan.risk_details}
+
+## Affected Components
+{chr(10).join("- " + item for item in plan.affected_components)}
+
+## Prerequisites
+{chr(10).join("- " + item for item in plan.prerequisites)}
+
+## Validation Steps
+{chr(10).join(f"{i}. {item}" for i, item in enumerate(plan.validation_steps, 1))}
+
+## Rollback Plan
+{chr(10).join(f"{i}. {item}" for i, item in enumerate(plan.rollback_plan, 1))}
+
+## Human Approval History
+{chr(10).join(
+    f"- **{item.decision}** | Reviewer: {item.reviewer} | "
+    f"Date: {item.decided_at} | Comments: {item.comments or 'None'}"
+    for item in history
+) if history else "No approval decision recorded."}
+
+## Execution Safety
+- Human approval required: {plan.requires_human_approval}
+- Execution status: NOT_EXECUTED
+- Automatic execution: Disabled
+
+This package documents a proposed remediation and human review.
+It does not execute or apply operational changes.
+"""
+
+            st.download_button(
+                "Download Human-Readable Approval Report (Markdown)",
+                data=markdown_report,
+                file_name=f"{plan.plan_id}_approval_report.md",
+                mime="text/markdown",
+                key=f"approval_md_{plan.plan_id}",
+            )
+
+
 
 
 def page_history() -> None:
